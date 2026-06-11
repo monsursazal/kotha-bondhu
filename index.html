@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF8E7">
+<link rel="manifest" href="manifest.webmanifest">
+<title>কথা বন্ধু — Kotha Bondhu</title>
+<style>
+  /* ============ THEMES ============
+     Fitzgerald key hues kept constant across themes (motor + visual
+     category learning must not reset when theme changes).
+     people=yellow, action=green, noun=orange, feeling=blue, social=pink */
+  :root, body[data-theme="roddur"]{
+    --bg:#FFF8E7; --ink:#3A352D; --panel:#FFFFFF; --line:#EADFC8;
+    --accent:#1B9E77; --danger:#D95F4C; --muted:#9C9182;
+    --people:#FFE082; --action:#A8E6A1; --noun:#FFC195; --feeling:#A9D3F5; --social:#F9BFD3;
+    --core:#F1E9D8;
+    --tabbg:#F6EDD9;
+  }
+  body[data-theme="ujjwal"]{
+    --bg:#FFFDF5; --ink:#2D2A24; --panel:#FFFFFF; --line:#F0E2C0;
+    --accent:#00A86B; --danger:#E5533D; --muted:#A09478;
+    --people:#FFD54F; --action:#7EDD75; --noun:#FFAB6B; --feeling:#7FBFF0; --social:#F799BE;
+    --core:#FBEFD2;
+    --tabbg:#FFF3D6;
+  }
+  body[data-theme="shanto"]{
+    --bg:#F4F2ED; --ink:#3E3B36; --panel:#FCFBF8; --line:#DDD7CB;
+    --accent:#4E8D7C; --danger:#B86A5E; --muted:#9A948A;
+    --people:#EFE0B0; --action:#C5DEC0; --noun:#EFD0B5; --feeling:#C3D7E8; --social:#E6C9D4;
+    --core:#E9E4D8;
+    --tabbg:#ECE7DC;
+  }
+  :root{ --shadow:0 2px 0 rgba(58,53,45,.16); --radius:18px; }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; overscroll-behavior:none;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif;
+    display:flex; flex-direction:column;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  }
+  button{font-family:inherit; color:var(--ink);}
+
+  #storageWarn{
+    display:none; background:#FBE9E5; color:#7A3B31; font-size:12.5px;
+    padding:6px 12px; text-align:center; line-height:1.4;
+  }
+  #storageWarn.show{display:block;}
+
+  /* ============ SENTENCE STRIP ============ */
+  #stripBar{flex:0 0 auto; display:flex; gap:8px; padding:10px 10px 6px;}
+  #strip{
+    flex:1; background:var(--panel); border:2px solid var(--line);
+    border-radius:var(--radius); min-height:80px;
+    display:flex; align-items:center; gap:6px; padding:6px 10px;
+    overflow-x:auto; box-shadow:var(--shadow);
+  }
+  #strip:empty::before{content:'ছবিতে টিপ দাও…'; color:var(--muted); font-size:18px;}
+  .stripWord{
+    flex:0 0 auto; display:flex; flex-direction:column; align-items:center;
+    background:var(--core); border-radius:12px; padding:4px 8px; border:1.5px solid var(--line);
+  }
+  .stripWord .vis{font-size:26px; line-height:1.1;}
+  .stripWord img.vis{width:34px; height:34px; border-radius:8px; object-fit:cover;}
+  .stripWord .t{font-size:13.5px; font-weight:600;}
+  .stripBtn{
+    flex:0 0 auto; width:62px; border:none; border-radius:var(--radius);
+    font-size:25px; box-shadow:var(--shadow); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #speakBtn{background:var(--accent); width:88px; font-size:34px;}
+  #backBtn{background:#A89B85;} #clearBtn{background:var(--danger);}
+  .stripBtn:active{transform:translateY(2px); box-shadow:none;}
+
+  /* ============ TILE GRID ============ */
+  #grid{
+    flex:1; overflow-y:auto; display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(106px,1fr));
+    gap:10px; padding:8px 10px 12px; align-content:start;
+  }
+  .tile{
+    border:2px solid rgba(58,53,45,.08); border-radius:var(--radius);
+    min-height:116px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:4px;
+    box-shadow:var(--shadow); transition:transform .08s ease; padding:6px 4px;
+    overflow:hidden;
+  }
+  .tile:active,.tile.pulse{transform:scale(.93);}
+  .tile .vis{font-size:44px; line-height:1.1;}
+  .tile img.vis{width:64px; height:64px; border-radius:12px; object-fit:cover;}
+  .tile .t{font-size:16.5px; font-weight:700; line-height:1.2; text-align:center;}
+  .c-core{background:var(--core);} .c-people{background:var(--people);}
+  .c-action{background:var(--action);} .c-noun{background:var(--noun);}
+  .c-feeling{background:var(--feeling);} .c-social{background:var(--social);}
+
+  /* ============ TABS ============ */
+  #tabs{
+    flex:0 0 auto; display:flex; gap:6px;
+    padding:8px 10px calc(10px + env(safe-area-inset-bottom));
+    background:var(--tabbg); border-top:2px solid var(--line); overflow-x:auto;
+  }
+  .tab{
+    flex:1 0 auto; min-width:72px; border:none; border-radius:14px;
+    background:var(--panel); box-shadow:var(--shadow); padding:8px 6px 6px;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  .tab .e{font-size:24px;} .tab .t{font-size:12.5px; font-weight:700;}
+  .tab.active{background:var(--accent); color:#fff; box-shadow:none;}
+  .tab:active{transform:translateY(2px);}
+
+  #gear{
+    position:fixed; top:8px; right:12px; width:34px; height:34px;
+    border:none; background:transparent; font-size:19px; opacity:.32; z-index:5;
+  }
+
+  /* ============ PARENT MODE ============ */
+  .overlay{
+    position:fixed; inset:0; background:rgba(46,42,36,.5);
+    display:none; z-index:20; align-items:flex-end; justify-content:center;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:var(--panel); border-radius:22px 22px 0 0;
+    width:min(640px,100%); max-height:92vh; display:flex; flex-direction:column;
+  }
+  .sheetHead{
+    display:flex; align-items:center; gap:10px; padding:14px 16px 8px;
+  }
+  .sheetHead h2{margin:0; font-size:19px; flex:1;}
+  .sheetHead .x{border:none; background:#EEE7D8; border-radius:10px; width:36px; height:36px; font-size:17px;}
+  .ptabs{display:flex; gap:6px; padding:0 16px 10px; overflow-x:auto;}
+  .ptab{
+    border:none; border-radius:10px; background:#F1EADC; padding:7px 12px;
+    font-size:13.5px; font-weight:700; white-space:nowrap;
+  }
+  .ptab.active{background:var(--accent); color:#fff;}
+  .sheetBody{overflow-y:auto; padding:4px 16px 24px; flex:1;}
+
+  .hint{font-size:12.5px; color:var(--muted); line-height:1.55; margin:4px 0 12px;}
+  .sci{
+    background:#F3F7F2; border:1.5px solid #D8E5D4; border-radius:12px;
+    padding:9px 12px; font-size:12.5px; line-height:1.55; margin:8px 0 14px;
+  }
+  .sci b{color:#2E6B4F;}
+
+  .tileRow{
+    display:flex; align-items:center; gap:10px; padding:8px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .tileRow .thumb{
+    width:46px; height:46px; border-radius:10px; display:flex;
+    align-items:center; justify-content:center; font-size:26px; flex:0 0 auto;
+  }
+  .tileRow .thumb img{width:46px; height:46px; border-radius:10px; object-fit:cover;}
+  .tileRow .nm{flex:1; font-size:15px; font-weight:700;}
+  .tileRow .nm small{display:block; font-weight:400; color:var(--muted); font-size:11.5px;}
+  .mini{border:none; border-radius:9px; padding:7px 10px; font-size:12.5px; font-weight:700; background:#EFE8D9;}
+  .mini.green{background:var(--accent); color:#fff;}
+  .mini.red{background:var(--danger); color:#fff;}
+
+  .bigAdd{
+    width:100%; border:2px dashed var(--accent); background:#F0FAF6; color:var(--accent);
+    border-radius:14px; padding:14px; font-size:16px; font-weight:800; margin:10px 0;
+  }
+
+  /* editor */
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:13.5px; font-weight:700; margin-bottom:6px;}
+  .field input[type=text],.field select{
+    width:100%; font-size:15px; padding:9px; border-radius:10px;
+    border:1.5px solid var(--line); background:#fff; font-family:inherit;
+  }
+  .field input[type=range]{width:100%;}
+  .rowBtns{display:flex; gap:8px; flex-wrap:wrap;}
+  .act{
+    border:none; border-radius:11px; padding:11px 14px; font-size:14px;
+    font-weight:700; background:#EFE8D9;
+  }
+  .act.green{background:var(--accent); color:#fff;}
+  .act.red{background:var(--danger); color:#fff;}
+  .act:disabled{opacity:.45;}
+  #cropWrap{display:none; margin-top:10px;}
+  #cropCanvas{
+    width:280px; height:280px; max-width:100%; border-radius:14px;
+    border:2px solid var(--line); touch-action:none; background:#EEE; display:block; margin:0 auto;
+  }
+  #trimWrap{display:none; margin-top:10px;}
+  .recDot{display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--danger); animation:bl 1s infinite;}
+  @keyframes bl{50%{opacity:.2;}}
+
+  /* stats */
+  .statHead{display:flex; gap:8px; margin:6px 0 12px;}
+  .statCard{
+    background:#FAF6EC; border:1.5px solid var(--line); border-radius:14px;
+    padding:12px; flex:1; text-align:center;
+  }
+  .statCard .n{font-size:26px; font-weight:800; color:var(--accent);}
+  .statCard .l{font-size:12px; color:var(--muted);}
+  .barRow{display:flex; align-items:center; gap:8px; margin:5px 0;}
+  .barRow .lbl{width:110px; font-size:13px; font-weight:700; text-align:right;}
+  .barRow .bar{height:18px; background:var(--accent); border-radius:6px; min-width:4px;}
+  .barRow .cnt{font-size:12px; color:var(--muted);}
+  .dayCol{display:inline-flex; flex-direction:column; align-items:center; width:34px;}
+  .dayCol .vb{width:18px; background:var(--feeling); border:1px solid #8FB8DC; border-radius:5px 5px 0 0;}
+  .dayCol .dl{font-size:9.5px; color:var(--muted); margin-top:3px;}
+  #dayChart{display:flex; align-items:flex-end; gap:2px; height:110px; overflow-x:auto; padding-bottom:4px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body data-theme="roddur">
+
+<div id="storageWarn">⚠️ এই ব্রাউজারে স্থায়ী স্টোরেজ পাওয়া যায়নি — ছবি/ভয়েস সেভ থাকবে না। GitHub Pages থেকে খুললে সব ঠিকভাবে কাজ করবে।</div>
+
+<button id="gear" aria-label="Parent mode — press and hold">⚙️</button>
+
+<div id="stripBar">
+  <div id="strip" aria-live="polite"></div>
+  <button class="stripBtn" id="backBtn" aria-label="শেষ শব্দ মুছো">⌫</button>
+  <button class="stripBtn" id="clearBtn" aria-label="সব মুছো">🗑</button>
+  <button class="stripBtn" id="speakBtn" aria-label="বাক্য বলো">🔊</button>
+</div>
+
+<div id="grid"></div>
+<div id="tabs"></div>
+
+<!-- ============ PARENT SHEET ============ -->
+<div class="overlay" id="parentOverlay">
+  <div class="sheet">
+    <div class="sheetHead">
+      <h2>অভিভাবক মোড <small style="font-weight:400;color:var(--muted)">Parent mode</small></h2>
+      <button class="x" id="parentClose">✕</button>
+    </div>
+    <div class="ptabs">
+      <button class="ptab active" data-pt="tiles">🖼️ টাইলস</button>
+      <button class="ptab" data-pt="stats">📊 পরিসংখ্যান</button>
+      <button class="ptab" data-pt="settings">⚙️ সেটিংস</button>
+      <button class="ptab" data-pt="teach">📖 কীভাবে শেখাবেন</button>
+      <button class="ptab" data-pt="why">🔬 কেন এমন?</button>
+    </div>
+    <div class="sheetBody">
+
+      <!-- TILES -->
+      <div class="pt" id="pt-tiles">
+        <div class="sci"><b>বিজ্ঞান:</b> নতুন টাইল সবসময় তালিকার <b>শেষে</b> যোগ হয় — পুরনো টাইলের জায়গা কখনো বদলায় না। কারণ: <b>মোটর প্ল্যানিং</b> (LAMP নীতি) — হাত জায়গা মুখস্থ করে, চোখে খুঁজতে হয় না।</div>
+        <button class="bigAdd" id="addTileBtn">＋ নতুন টাইল বানাও (ছবি + ভয়েস)</button>
+        <div class="field">
+          <label>ক্যাটাগরি দেখো</label>
+          <select id="mgrCat"></select>
+        </div>
+        <div id="tileList"></div>
+      </div>
+
+      <!-- TILE EDITOR -->
+      <div class="pt" id="pt-editor" style="display:none">
+        <button class="mini" id="edBack">← ফিরে যাও</button>
+        <div class="field" style="margin-top:12px">
+          <label>শব্দ / নাম (Bangla label)</label>
+          <input type="text" id="edLabel" placeholder="যেমন: আমার কাপ">
+        </div>
+        <div class="field">
+          <label>ক্যাটাগরি</label>
+          <select id="edCat"></select>
+        </div>
+        <div class="field">
+          <label>রঙ (অর্থ অনুযায়ী)</label>
+          <select id="edColor">
+            <option value="noun">কমলা — জিনিস (noun)</option>
+            <option value="action">সবুজ — কাজ (action)</option>
+            <option value="people">হলুদ — মানুষ (people)</option>
+            <option value="feeling">নীল — অনুভূতি (feeling)</option>
+            <option value="social">গোলাপি — সামাজিক (social)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>📷 ছবি — তার আসল জিনিসের ফটো তোলো</label>
+          <div class="rowBtns">
+            <button class="act" id="edPhotoBtn">ক্যামেরা / গ্যালারি</button>
+            <input type="file" id="edPhotoInput" accept="image/*" capture="environment" style="display:none">
+          </div>
+          <div id="cropWrap">
+            <canvas id="cropCanvas" width="560" height="560"></canvas>
+            <div class="field" style="margin-top:8px">
+              <label>জুম (টেনে সরাও, স্লাইড করে জুম)</label>
+              <input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>🎙️ ভয়েস — মা/বাবার গলায় শব্দটি বলো</label>
+          <div class="rowBtns">
+            <button class="act" id="recBtn">● রেকর্ড</button>
+            <button class="act" id="recStopBtn" disabled>■ থামাও</button>
+            <span id="recState" style="font-size:13px; align-self:center;"></span>
+          </div>
+          <div id="trimWrap">
+            <div class="field" style="margin-top:8px">
+              <label>শুরু কাটো: <span id="trimSv">0.0s</span></label>
+              <input type="range" id="trimS" min="0" max="100" value="0">
+            </div>
+            <div class="field">
+              <label>শেষ কাটো: <span id="trimEv">0.0s</span></label>
+              <input type="range" id="trimE" min="0" max="100" value="100">
+            </div>
+            <button class="act" id="trimPlay">▶ শোনো (কাটা অংশসহ)</button>
+          </div>
+          <div class="hint">ভয়েস না দিলে ফোনের বাংলা TTS ব্যবহার হবে।</div>
+        </div>
+
+        <div class="field">
+          <label><input type="checkbox" id="edPin"> ⭐ হোম পেজেও দেখাও (pin to home)</label>
+        </div>
+
+        <div class="rowBtns" style="margin-top:6px">
+          <button class="act green" id="edSave">💾 সেভ করো</button>
+          <button class="act red" id="edDelete" style="display:none">🗑 মুছে ফেলো</button>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="pt" id="pt-stats" style="display:none">
+        <div class="sci"><b>বিজ্ঞান:</b> ডেটা দেখে <b>আপনি</b> সিদ্ধান্ত নিন, অ্যাপ নিজে কিছু বদলায় না (evidence-based decision making + interface stability)। SLP/থেরাপিস্টকে CSV পাঠাতে পারেন।</div>
+        <div class="rowBtns" style="margin-bottom:10px">
+          <button class="mini green" id="rngWeek">এই সপ্তাহ</button>
+          <button class="mini" id="rngMonth">এই মাস</button>
+        </div>
+        <div class="statHead">
+          <div class="statCard"><div class="n" id="stTaps">0</div><div class="l">মোট ট্যাপ</div></div>
+          <div class="statCard"><div class="n" id="stWords">0</div><div class="l">আলাদা শব্দ</div></div>
+          <div class="statCard"><div class="n" id="stSent">0</div><div class="l">পুরো বাক্য</div></div>
+        </div>
+        <h3 style="font-size:15px; margin:14px 0 6px;">সবচেয়ে ব্যবহৃত শব্দ</h3>
+        <div id="topWords"></div>
+        <h3 style="font-size:15px; margin:16px 0 6px;">দিন অনুযায়ী (শেষ ১৪ দিন)</h3>
+        <div id="dayChart"></div>
+        <h3 style="font-size:15px; margin:16px 0 6px;">দিনের সময় অনুযায়ী</h3>
+        <div id="hourChart"></div>
+        <div class="rowBtns" style="margin-top:16px">
+          <button class="act" id="csvBtn">⬇ CSV লগ ডাউনলোড</button>
+          <button class="act" id="backupBtn">⬇ সম্পূর্ণ ব্যাকআপ</button>
+          <button class="act" id="restoreBtn">⬆ ব্যাকআপ ফেরত আনো</button>
+          <input type="file" id="restoreInput" accept="application/json" style="display:none">
+        </div>
+        <div class="hint">ব্যাকআপে সব ছবি, ভয়েস ও লগ থাকে। মাসে একবার ব্যাকআপ নিন — ব্রাউজার ডেটা মুছে গেলে এটিই রক্ষা করবে।</div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="pt" id="pt-settings" style="display:none">
+        <div class="field">
+          <label>থিম</label>
+          <select id="setTheme">
+            <option value="roddur">রোদ্দুর — উজ্জ্বল ও উষ্ণ (default)</option>
+            <option value="ujjwal">উজ্জ্বল — সবচেয়ে রঙিন</option>
+            <option value="shanto">শান্ত — কম উদ্দীপনা (sensory-light)</option>
+          </select>
+          <div class="sci" style="margin-top:8px"><b>বিজ্ঞান:</b> অটিস্টিক শিশুদের মধ্যে ভিজ্যুয়াল সংবেদনশীলতা ভিন্ন ভিন্ন হয় — <b>তার আচরণ দেখে</b> থিম বাছুন। ক্যাটাগরির রঙ সব থিমে একই থাকে (visual category learning রক্ষা করতে)।</div>
+        </div>
+        <div class="field">
+          <label>TTS ভয়েস</label>
+          <select id="setVoice"></select>
+        </div>
+        <div class="field">
+          <label>কথার গতি: <span id="setRateV">0.85</span></label>
+          <input type="range" id="setRate" min="0.5" max="1.2" step="0.05" value="0.85">
+        </div>
+        <button class="act green" id="setTest">🔊 পরীক্ষা: "আমি পানি চাই"</button>
+        <div id="voiceWarn" class="sci" style="display:none; border-color:#E8B3A8; background:#FBE9E5;">⚠️ বাংলা ভয়েস নেই। Android Settings → System → Languages → Text-to-speech → Google Speech Services → <b>Bangla</b> ইনস্টল করুন।</div>
+      </div>
+
+      <!-- TEACH / MODELLING GUIDE -->
+      <div class="pt" id="pt-teach" style="display:none">
+        <div class="sci" style="background:#FFF4E0; border-color:#EAD3A0;"><b>সোনার নিয়ম:</b> আপনি অ্যাপ দিয়ে <b>তার সাথে কথা বলুন</b> — তাকে দিয়ে বলাবেন না। সে আপনাকে দেখে শিখবে, যেভাবে শিশু মা-বাবার কথা শুনে শুনে কথা শেখে। তাকে কখনো টিপতে বাধ্য করবেন না, তার হাত ধরে টেপাবেন না, কিছু আটকে রেখে টিপতে বলবেন না।</div>
+
+        <h3 style="font-size:15px; margin:14px 0 6px;">প্রতিদিনের ৩টি রুটিন (প্রতিটি ২–৩ মিনিট)</h3>
+        <div class="sci"><b>🍚 খাবার সময়:</b> ভাত দেওয়ার আগে অ্যাপে টিপুন <b>"খাবো"</b> — শব্দ বাজবে — মুখেও বলুন "খাবো"। ভাত দিন। খাওয়ার মাঝে আরেকটু দেওয়ার আগে টিপুন <b>"আরও"</b>। শেষে <b>"শেষ"</b>। ব্যস — এটুকুই।</div>
+        <div class="sci"><b>🛁 গোসলের আগে:</b> টিপুন <b>"গোসল"</b>, বলুন "গোসল", তারপর গোসলে নিয়ে যান। প্রতিদিন একই ক্রমে — রুটিনের আগে শব্দ, তারপর কাজ।</div>
+        <div class="sci"><b>⚽ খেলার সময়:</b> তার প্রিয় খেলা/জিনিস দিয়ে খেলুন। থামুন, টিপুন <b>"আরও"</b>, আবার শুরু করুন। প্রিয় জিনিসই সবচেয়ে বড় শেখার সুযোগ।</div>
+
+        <h3 style="font-size:15px; margin:14px 0 6px;">অপেক্ষার কৌশল (সবচেয়ে কঠিন, সবচেয়ে জরুরি)</h3>
+        <div class="sci">সে কিছু চাইছে বুঝলে (ইশারা করছে, তাকাচ্ছে): অ্যাপটা তার সামনে রাখুন, প্রত্যাশী মুখে তাকান, মনে মনে <b>১০ পর্যন্ত গুনুন</b>। কিছু না করলে — আপনিই টিপে মডেল করুন এবং জিনিসটা <b>দিয়ে দিন</b>। সে নিজে টিপলে — সাথে সাথে দিন, হাসুন। দুই ক্ষেত্রেই সে জেতে; এখানে হারার কিছু নেই।</div>
+
+        <h3 style="font-size:15px; margin:14px 0 6px;">পরিবেশ সাজানো</h3>
+        <div class="sci">প্রিয় জিনিস (বিস্কুট, খেলনা) <b>চোখে পড়ে কিন্তু হাতে পায় না</b> এমন জায়গায় রাখুন — স্বচ্ছ বাক্সে, উঁচু তাকে। চাওয়ার <b>কারণ</b> তৈরি হয়। কিন্তু সে যেভাবেই চাক (ইশারা, টানাটানি, অ্যাপ) — দিন। অ্যাপ শর্ত নয়, রাস্তা।</div>
+
+        <h3 style="font-size:15px; margin:14px 0 6px;">করবেন / করবেন না</h3>
+        <div class="sci" style="background:#EFF7EE; border-color:#C8DEC4;"><b>✅ করবেন:</b> দিনে কমপক্ষে ১০ বার নিজে টিপে কথা বলুন · টিপে মুখেও শব্দটি বলুন · সে ভুল টাইল টিপলেও শব্দটা মেনে নিন ("টিভি"? আচ্ছা টিভি!) · তার যেকোনো যোগাযোগ-চেষ্টা (ইশারাসহ) সম্মান করুন · ধীরে চলুন — সপ্তাহ লাগবে, দিন নয়।</div>
+        <div class="sci" style="background:#FBEDEA; border-color:#E8C0B8;"><b>❌ করবেন না:</b> "টেপো", "বলো", "কোনটা?" — কোনো নির্দেশ বা পরীক্ষা নয় · হাত ধরে টেপানো নয় · "আগে টেপো তারপর পাবে" নয় · একসাথে ৬টা ক্যাটাগরি নয় — প্রথম ২ সপ্তাহ শুধু হোম পেজ · সে না তাকালে জোর নয়; পরে আবার।</div>
+
+        <h3 style="font-size:15px; margin:14px 0 6px;">প্রথম মাসের ধাপ</h3>
+        <div class="sci"><b>সপ্তাহ ১–২:</b> শুধু আপনি মডেল করুন, শুধু হোম পেজ, দিনে ১০+ বার রুটিনের ভেতরে। তার কাছে কোনো প্রত্যাশা নেই।<br><b>সপ্তাহ ৩–৪:</b> অপেক্ষার কৌশল শুরু করুন। প্রিয় জিনিসের ছবি-টাইল যোগ করুন (মায়ের গলায়)।<br><b>মাইলফলক:</b> সে <b>নিজে থেকে</b> প্রথমবার টিপে কিছু চাইলে — তারিখটা লিখে রাখুন। ওটাই আসল দিন। 📊 ট্যাবে লগ দেখুন প্রতি সপ্তাহে।</div>
+      </div>
+
+      <!-- WHY / SCIENCE -->
+      <div class="pt" id="pt-why" style="display:none">
+        <div class="sci"><b>১। টাইলের জায়গা কখনো বদলায় না।</b> LAMP (Language Acquisition through Motor Planning): হাত পথ মুখস্থ করে, যেমন আপনি কীবোর্ড না দেখে টাইপ করেন। জায়গা বদলালে প্রতিবার নতুন করে খুঁজতে হয়।</div>
+        <div class="sci"><b>২। ট্যাপ করলেই সাথে সাথে শব্দ।</b> Contingency learning: কারণ→ফল সংযোগ তৈরি হয় তাৎক্ষণিক প্রতিক্রিয়ায়। দেরি হলে শেখা ভেঙে যায়।</div>
+        <div class="sci"><b>৩। কোনো পয়েন্ট/স্টার/পুরস্কার নেই।</b> Overjustification effect: বাইরের পুরস্কার ভেতরের ইচ্ছা নষ্ট করে। আসল পুরস্কার = সে যা চাইল তা পাওয়া। "পানি" বললে পানি দিন — সাথে সাথে।</div>
+        <div class="sci"><b>৪। আসল জিনিসের ছবি + পরিচিত গলা।</b> Iconicity research: শুরুর শিক্ষার্থীদের কাছে আসল ফটো বিমূর্ত প্রতীকের চেয়ে দ্রুত বোধগম্য। পরিচিত কণ্ঠ মনোযোগ ও আবেগ-সংযোগ বাড়ায়। সে YouTube থাম্বনেইল চেনে — এই দক্ষতাই এখানে কাজে লাগছে।</div>
+        <div class="sci"><b>৫। ছোট core শব্দভাণ্ডার আগে।</b> Core vocabulary research: দৈনন্দিন কথার ~৮০% আসে মাত্র ২০০-র মতো শব্দ থেকে ("চাই", "আরও", "না", "শেষ")। ৫০টা বিস্কুটের নাম নয় — আগে এই শব্দগুলো।</div>
+        <div class="sci"><b>৬। সবচেয়ে জরুরি — আপনার মডেলিং।</b> Aided language stimulation: AAC গবেষণায় সবচেয়ে শক্ত প্রমাণ। আপনি নিজে অ্যাপে টিপে টিপে তার সাথে কথা বলুন (ভাত খাওয়ার সময় "খাবো"+"ভাত" টিপুন ও বলুন)। সে দেখে শিখবে — তাকে টিপতে বাধ্য করবেন না।</div>
+        <div class="sci"><b>৭। ভুল বলে কিছু নেই।</b> Errorless learning: অ্যাপে কোনো "ভুল" স্ক্রিন, শব্দ বা বাধা নেই। যেকোনো ট্যাপ = সফল যোগাযোগ।</div>
+        <div class="sci"><b>৮। নিচে ট্যাব, গ্রিডে ছবি।</b> তার YouTube-দক্ষতার interaction grammar অনুসরণ — পরিচিত প্যাটার্নে শেখার ভার (cognitive load) কমে।</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+/* =========================================================
+   STORAGE LAYER — IndexedDB with in-memory fallback.
+   On GitHub Pages (https) everything persists; if storage is
+   unavailable (e.g. sandboxed preview) the app still runs,
+   with a visible warning that nothing will be saved.
+   ========================================================= */
+const Store = (() => {
+  let db = null, mem = {tiles:[], logs:[], settings:{}};
+  let ready = (async () => {
+    try{
+      db = await new Promise((res, rej) => {
+        const rq = indexedDB.open('kotha-bondhu', 1);
+        rq.onupgradeneeded = e => {
+          const d = e.target.result;
+          d.createObjectStore('tiles', {keyPath:'id'});
+          d.createObjectStore('logs', {autoIncrement:true});
+          d.createObjectStore('settings');
+        };
+        rq.onsuccess = e => res(e.target.result);
+        rq.onerror = () => rej(rq.error);
+      });
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    }catch(e){
+      db = null;
+      document.getElementById('storageWarn').classList.add('show');
+    }
+  })();
+  const tx = (store, mode, fn) => new Promise((res, rej) => {
+    const t = db.transaction(store, mode), s = t.objectStore(store), out = fn(s);
+    t.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+    t.onerror = () => rej(t.error);
+  });
+  return {
+    ready,
+    async allTiles(){ if(!db) return mem.tiles.slice();
+      return tx('tiles','readonly', s => { const r=[]; s.openCursor().onsuccess=e=>{const c=e.target.result; if(c){r.push(c.value); c.continue();}}; return r; }); },
+    async putTile(t){ if(!db){ const i=mem.tiles.findIndex(x=>x.id===t.id); i<0?mem.tiles.push(t):mem.tiles[i]=t; return; } return tx('tiles','readwrite', s=>s.put(t)); },
+    async delTile(id){ if(!db){ mem.tiles=mem.tiles.filter(x=>x.id!==id); return; } return tx('tiles','readwrite', s=>s.delete(id)); },
+    async addLog(l){ if(!db){ mem.logs.push(l); return; } return tx('logs','readwrite', s=>s.add(l)); },
+    async allLogs(){ if(!db) return mem.logs.slice();
+      return tx('logs','readonly', s=>{ const r=[]; s.openCursor().onsuccess=e=>{const c=e.target.result; if(c){r.push(c.value); c.continue();}}; return r; }); },
+    async clearLogs(){ if(!db){ mem.logs=[]; return; } return tx('logs','readwrite', s=>s.clear()); },
+    async getSet(k, dflt){ if(!db) return mem.settings[k] ?? dflt;
+      return tx('settings','readonly', s=>s.get(k)).then(v => v ?? dflt); },
+    async setSet(k, v){ if(!db){ mem.settings[k]=v; return; } return tx('settings','readwrite', s=>s.put(v, k)); },
+  };
+})();
+
+/* ============ DEFAULT VOCABULARY (fixed positions) ============ */
+const DEFAULTS = {
+  core: {label:'হোম', icon:'⭐', tiles:[
+    {e:'🙋‍♀️',t:'আমি',c:'people'},{e:'🤲',t:'চাই',c:'action'},
+    {e:'✅',t:'হ্যাঁ',c:'social'},{e:'❌',t:'না',c:'social'},
+    {e:'➕',t:'আরও',c:'action'},{e:'🏁',t:'শেষ',c:'action'},
+    {e:'🆘',t:'সাহায্য',c:'social'},{e:'✋',t:'থামো',c:'action'},
+    {e:'💧',t:'পানি',c:'noun'},{e:'🍽️',t:'খাবো',c:'action'},
+    {e:'🚽',t:'টয়লেট',c:'noun'},{e:'🤕',t:'ব্যথা',c:'feeling'},
+    {e:'😊',t:'ভালো লাগছে',c:'feeling'},{e:'😟',t:'খারাপ লাগছে',c:'feeling'},
+    {e:'🚶‍♀️',t:'যাবো',c:'action'},{e:'🤲',t:'দাও',c:'action'},
+  ]},
+  food: {label:'খাবার', icon:'🍚', tiles:[
+    {e:'🍚',t:'ভাত',c:'noun'},{e:'💧',t:'পানি',c:'noun'},{e:'🥛',t:'দুধ',c:'noun'},
+    {e:'🍪',t:'বিস্কুট',c:'noun'},{e:'🍎',t:'ফল',c:'noun'},{e:'🐟',t:'মাছ',c:'noun'},
+    {e:'🍗',t:'মাংস',c:'noun'},{e:'🥚',t:'ডিম',c:'noun'},{e:'🍬',t:'মিষ্টি',c:'noun'},
+    {e:'🥤',t:'জুস',c:'noun'},{e:'😋',t:'ক্ষুধা লেগেছে',c:'feeling'},{e:'🫗',t:'পিপাসা লেগেছে',c:'feeling'},
+  ]},
+  feel: {label:'অনুভূতি', icon:'😊', tiles:[
+    {e:'😄',t:'খুশি',c:'feeling'},{e:'😢',t:'দুঃখ',c:'feeling'},{e:'😠',t:'রাগ',c:'feeling'},
+    {e:'😨',t:'ভয়',c:'feeling'},{e:'😴',t:'ক্লান্ত',c:'feeling'},{e:'🤒',t:'অসুস্থ',c:'feeling'},
+    {e:'🥶',t:'ঠান্ডা লাগছে',c:'feeling'},{e:'🥵',t:'গরম লাগছে',c:'feeling'},
+    {e:'🤗',t:'আদর',c:'social'},{e:'😖',t:'শব্দ বেশি',c:'feeling'},
+  ]},
+  people: {label:'মানুষ', icon:'👩', tiles:[
+    {e:'👩',t:'মা',c:'people'},{e:'👨',t:'বাবা',c:'people'},{e:'👦',t:'ভাই',c:'people'},
+    {e:'👧',t:'বোন',c:'people'},{e:'👵',t:'দাদি',c:'people'},{e:'👴',t:'দাদা',c:'people'},
+    {e:'👩‍🏫',t:'টিচার',c:'people'},{e:'🧑‍⚕️',t:'ডাক্তার',c:'people'},
+  ]},
+  body: {label:'শরীর', icon:'🤕', tiles:[
+    {e:'🤕',t:'মাথা ব্যথা',c:'feeling'},{e:'😣',t:'পেট ব্যথা',c:'feeling'},
+    {e:'😬',t:'দাঁত ব্যথা',c:'feeling'},{e:'🦻',t:'কান ব্যথা',c:'feeling'},
+    {e:'✋',t:'হাত',c:'noun'},{e:'🦶',t:'পা',c:'noun'},
+    {e:'👁️',t:'চোখ',c:'noun'},{e:'🤢',t:'বমি লাগছে',c:'feeling'},
+  ]},
+  play: {label:'কাজ ও খেলা', icon:'⚽', tiles:[
+    {e:'⚽',t:'খেলা',c:'action'},{e:'📺',t:'টিভি',c:'noun'},{e:'🎵',t:'গান',c:'noun'},
+    {e:'🌳',t:'বাইরে',c:'noun'},{e:'🛏️',t:'ঘুম',c:'action'},{e:'🛁',t:'গোসল',c:'action'},
+    {e:'📖',t:'পড়া',c:'action'},{e:'🎨',t:'আঁকা',c:'action'},
+    {e:'📱',t:'মোবাইল',c:'noun'},{e:'🚗',t:'গাড়িতে যাবো',c:'action'},
+  ]},
+};
+const CAT_KEYS = Object.keys(DEFAULTS);
+
+/* ============ STATE ============ */
+let sentence = [], currentCat = 'core';
+let customTiles = [];      // {id,label,cat,color,photo:Blob|null,audio:Blob|null,pinned,created}
+let voices = [], chosenVoice = null, rate = 0.85;
+const urlCache = new Map();
+const blobURL = b => { if(!urlCache.has(b)) urlCache.set(b, URL.createObjectURL(b)); return urlCache.get(b); };
+
+/* ============ TTS / AUDIO OUT ============ */
+function loadVoices(){
+  voices = speechSynthesis.getVoices();
+  const sel = document.getElementById('setVoice'); sel.innerHTML = '';
+  let bn = -1;
+  voices.forEach((v,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=`${v.name} (${v.lang})`; sel.appendChild(o); if(bn<0 && /^bn/i.test(v.lang)) bn=i; });
+  if (bn>=0){ sel.value=bn; chosenVoice=voices[bn]; document.getElementById('voiceWarn').style.display='none'; }
+  else { chosenVoice=voices[0]||null; if(voices.length) sel.value=0; document.getElementById('voiceWarn').style.display='block'; }
+}
+speechSynthesis.onvoiceschanged = loadVoices; loadVoices();
+
+let curAudio = null;
+function speakTTS(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='bn-BD'; if(chosenVoice) u.voice=chosenVoice; u.rate=rate;
+  speechSynthesis.speak(u);
+}
+function speakWord(w){            // recorded familiar voice wins over TTS
+  if (w.audio){ try{ speechSynthesis.cancel(); if(curAudio) curAudio.pause();
+    curAudio = new Audio(blobURL(w.audio)); curAudio.play(); return; }catch(e){} }
+  speakTTS(w.t);
+}
+function speakSentence(){
+  if(!sentence.length) return;
+  Store.addLog({ts:Date.now(), label:sentence.map(w=>w.t).join(' '), kind:'sentence'});
+  // play sequentially: recorded clips + TTS mixed
+  let i = 0;
+  const next = () => {
+    if (i >= sentence.length) return;
+    const w = sentence[i++];
+    if (w.audio){
+      if(curAudio) curAudio.pause();
+      curAudio = new Audio(blobURL(w.audio));
+      curAudio.onended = next; curAudio.play().catch(next);
+    } else {
+      const u = new SpeechSynthesisUtterance(w.t);
+      u.lang='bn-BD'; if(chosenVoice) u.voice=chosenVoice; u.rate=rate;
+      u.onend = next; speechSynthesis.speak(u);
+    }
+  };
+  speechSynthesis.cancel(); next();
+}
+
+/* ============ RENDER ============ */
+function tileVisual(w, big){
+  if (w.photo) return `<img class="vis" src="${blobURL(w.photo)}" alt="">`;
+  return `<div class="vis">${w.e||'🔵'}</div>`;
+}
+function catTiles(cat){
+  const base = DEFAULTS[cat].tiles.slice();
+  const customs = customTiles.filter(t=>t.cat===cat).sort((a,b)=>a.created-b.created)
+    .map(t=>({e:null,t:t.label,c:t.color,photo:t.photo,audio:t.audio,id:t.id}));
+  let list = base.concat(customs);
+  if (cat==='core'){
+    const pinned = customTiles.filter(t=>t.pinned && t.cat!=='core').sort((a,b)=>a.created-b.created)
+      .map(t=>({e:null,t:t.label,c:t.color,photo:t.photo,audio:t.audio,id:t.id}));
+    list = list.concat(pinned);
+  }
+  return list;
+}
+function renderGrid(){
+  const grid = document.getElementById('grid'); grid.innerHTML='';
+  catTiles(currentCat).forEach(w=>{
+    const b = document.createElement('button');
+    b.className = `tile c-${w.c}`;
+    b.innerHTML = `${tileVisual(w)}<div class="t">${w.t}</div>`;
+    b.addEventListener('click', ()=>{
+      speakWord(w);
+      sentence.push(w); renderStrip();
+      Store.addLog({ts:Date.now(), label:w.t, kind:'tap'});
+      b.classList.add('pulse'); setTimeout(()=>b.classList.remove('pulse'),140);
+    });
+    grid.appendChild(b);
+  });
+  grid.scrollTop = 0;
+}
+function renderStrip(){
+  const s = document.getElementById('strip'); s.innerHTML='';
+  sentence.forEach(w=>{
+    const d=document.createElement('div'); d.className='stripWord';
+    d.innerHTML = `${tileVisual(w)}<div class="t">${w.t}</div>`;
+    s.appendChild(d);
+  });
+  s.scrollLeft = s.scrollWidth;
+}
+function renderTabs(){
+  const tabs = document.getElementById('tabs'); tabs.innerHTML='';
+  CAT_KEYS.forEach(k=>{
+    const c=DEFAULTS[k], b=document.createElement('button');
+    b.className='tab'+(k===currentCat?' active':'');
+    b.innerHTML=`<div class="e">${c.icon}</div><div class="t">${c.label}</div>`;
+    b.addEventListener('click',()=>{currentCat=k; renderTabs(); renderGrid();});
+    tabs.appendChild(b);
+  });
+}
+document.getElementById('speakBtn').addEventListener('click', speakSentence);
+document.getElementById('backBtn').addEventListener('click', ()=>{sentence.pop(); renderStrip();});
+document.getElementById('clearBtn').addEventListener('click', ()=>{sentence=[]; renderStrip(); speechSynthesis.cancel(); if(curAudio) curAudio.pause();});
+
+/* ============ PARENT MODE (press & hold gear 1.5s) ============ */
+const overlay = document.getElementById('parentOverlay');
+let gearTimer = null;
+const gear = document.getElementById('gear');
+gear.addEventListener('pointerdown', ()=>{ gearTimer = setTimeout(()=>{ openParent(); }, 1500); });
+['pointerup','pointerleave','pointercancel'].forEach(ev=>gear.addEventListener(ev, ()=>clearTimeout(gearTimer)));
+document.getElementById('parentClose').addEventListener('click', ()=>overlay.classList.remove('open'));
+function openParent(){ overlay.classList.add('open'); showPT('tiles'); renderTileMgr(); }
+document.querySelectorAll('.ptab').forEach(b=>b.addEventListener('click', ()=>{
+  document.querySelectorAll('.ptab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); showPT(b.dataset.pt);
+}));
+function showPT(name){
+  ['tiles','editor','stats','settings','teach','why'].forEach(n=>{
+    const el=document.getElementById('pt-'+n); if(el) el.style.display = (n===name)?'block':'none';
+  });
+  if(name==='stats') renderStats('week');
+}
+
+/* ---------- Tile manager ---------- */
+const mgrCat = document.getElementById('mgrCat'), edCat = document.getElementById('edCat');
+CAT_KEYS.forEach(k=>{ [mgrCat, edCat].forEach(sel=>{ const o=document.createElement('option'); o.value=k; o.textContent=DEFAULTS[k].label; sel.appendChild(o.cloneNode(true)); }); });
+mgrCat.addEventListener('change', renderTileMgr);
+function renderTileMgr(){
+  const cat = mgrCat.value || 'core';
+  const list = document.getElementById('tileList'); list.innerHTML='';
+  DEFAULTS[cat].tiles.forEach(w=>{
+    const r=document.createElement('div'); r.className='tileRow';
+    r.innerHTML=`<div class="thumb c-${w.c}">${w.e}</div><div class="nm">${w.t}<small>ডিফল্ট (অপরিবর্তনীয়)</small></div>`;
+    list.appendChild(r);
+  });
+  customTiles.filter(t=>t.cat===cat).sort((a,b)=>a.created-b.created).forEach(t=>{
+    const r=document.createElement('div'); r.className='tileRow';
+    const vis = t.photo ? `<img src="${blobURL(t.photo)}">` : '🔵';
+    r.innerHTML=`<div class="thumb c-${t.color}">${vis}</div>
+      <div class="nm">${t.label}<small>${t.audio?'🎙️ রেকর্ডেড ভয়েস':'TTS'} ${t.pinned?'· ⭐ হোমে আছে':''}</small></div>`;
+    const eb=document.createElement('button'); eb.className='mini green'; eb.textContent='এডিট';
+    eb.addEventListener('click', ()=>openEditor(t));
+    r.appendChild(eb); list.appendChild(r);
+  });
+}
+
+/* ---------- Editor state ---------- */
+let edId=null, edPhotoBlob=null, edAudioBuf=null, edAudioBlob=null;
+let cropImg=null, cropZ=1, cropX=0, cropY=0;
+document.getElementById('addTileBtn').addEventListener('click', ()=>openEditor(null));
+document.getElementById('edBack').addEventListener('click', ()=>{ showPT('tiles'); renderTileMgr(); });
+function openEditor(t){
+  showPT('editor');
+  edId = t?t.id:null;
+  document.getElementById('edLabel').value = t?t.label:'';
+  document.getElementById('edCat').value = t?t.cat:(mgrCat.value||'core');
+  document.getElementById('edColor').value = t?t.color:'noun';
+  document.getElementById('edPin').checked = t?!!t.pinned:false;
+  document.getElementById('edDelete').style.display = t?'inline-block':'none';
+  edPhotoBlob = t?t.photo:null; edAudioBlob = t?t.audio:null; edAudioBuf=null;
+  cropImg=null; document.getElementById('cropWrap').style.display = 'none';
+  document.getElementById('trimWrap').style.display = 'none';
+  document.getElementById('recState').textContent = edAudioBlob ? 'ভয়েস আছে ✓' : '';
+}
+
+/* ---------- Photo capture + crop ---------- */
+const cropCanvas = document.getElementById('cropCanvas'), cctx = cropCanvas.getContext('2d');
+document.getElementById('edPhotoBtn').addEventListener('click', ()=>document.getElementById('edPhotoInput').click());
+document.getElementById('edPhotoInput').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = ()=>{ cropImg=img; cropZ=1; cropX=0; cropY=0;
+    document.getElementById('cropZoom').value=1;
+    document.getElementById('cropWrap').style.display='block'; drawCrop(); };
+  img.src = URL.createObjectURL(f);
+});
+function drawCrop(){
+  if(!cropImg) return;
+  const S=560; cctx.fillStyle='#eee'; cctx.fillRect(0,0,S,S);
+  const base = Math.max(S/cropImg.width, S/cropImg.height) * cropZ;
+  const w=cropImg.width*base, h=cropImg.height*base;
+  cctx.drawImage(cropImg, (S-w)/2+cropX, (S-h)/2+cropY, w, h);
+}
+document.getElementById('cropZoom').addEventListener('input', e=>{ cropZ=+e.target.value; drawCrop(); });
+let dragging=false, lx=0, ly=0;
+cropCanvas.addEventListener('pointerdown', e=>{dragging=true; lx=e.clientX; ly=e.clientY;});
+window.addEventListener('pointermove', e=>{ if(!dragging) return;
+  const r=cropCanvas.getBoundingClientRect(), sc=560/r.width;
+  cropX+=(e.clientX-lx)*sc; cropY+=(e.clientY-ly)*sc; lx=e.clientX; ly=e.clientY; drawCrop(); });
+window.addEventListener('pointerup', ()=>dragging=false);
+function exportCrop(){ return new Promise(res=>{
+  if(!cropImg){ res(edPhotoBlob); return; }       // unchanged existing photo
+  const out=document.createElement('canvas'); out.width=512; out.height=512;
+  out.getContext('2d').drawImage(cropCanvas,0,0,560,560,0,0,512,512);
+  out.toBlob(b=>res(b),'image/jpeg',0.85);
+});}
+
+/* ---------- Voice record + trim ---------- */
+let recorder=null, recChunks=[];
+const AC = window.AudioContext||window.webkitAudioContext;
+document.getElementById('recBtn').addEventListener('click', async ()=>{
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    recChunks=[]; recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e=>recChunks.push(e.data);
+    recorder.onstop = async ()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const blob = new Blob(recChunks, {type:recorder.mimeType});
+      const ac = new AC();
+      edAudioBuf = await ac.decodeAudioData(await blob.arrayBuffer());
+      document.getElementById('trimWrap').style.display='block';
+      document.getElementById('trimS').value=0; document.getElementById('trimE').value=100;
+      updTrimLabels();
+      document.getElementById('recState').textContent = `রেকর্ড হয়েছে: ${edAudioBuf.duration.toFixed(1)}s`;
+    };
+    recorder.start();
+    document.getElementById('recBtn').disabled=true;
+    document.getElementById('recStopBtn').disabled=false;
+    document.getElementById('recState').innerHTML='<span class="recDot"></span> রেকর্ড হচ্ছে…';
+  }catch(e){
+    document.getElementById('recState').textContent='মাইক্রোফোন পাওয়া যায়নি — https সাইট থেকে খুলতে হবে।';
+  }
+});
+document.getElementById('recStopBtn').addEventListener('click', ()=>{
+  if(recorder && recorder.state!=='inactive') recorder.stop();
+  document.getElementById('recBtn').disabled=false;
+  document.getElementById('recStopBtn').disabled=true;
+});
+function trimRange(){
+  const d=edAudioBuf.duration;
+  let s=+document.getElementById('trimS').value/100*d;
+  let e=+document.getElementById('trimE').value/100*d;
+  if(e<=s) e=Math.min(d, s+0.1);
+  return [s,e];
+}
+function updTrimLabels(){
+  if(!edAudioBuf) return; const [s,e]=trimRange();
+  document.getElementById('trimSv').textContent=s.toFixed(1)+'s';
+  document.getElementById('trimEv').textContent=e.toFixed(1)+'s';
+}
+['trimS','trimE'].forEach(id=>document.getElementById(id).addEventListener('input', updTrimLabels));
+document.getElementById('trimPlay').addEventListener('click', ()=>{
+  if(!edAudioBuf) return; const [s,e]=trimRange();
+  const ac=new AC(), src=ac.createBufferSource();
+  src.buffer=edAudioBuf; src.connect(ac.destination); src.start(0, s, e-s);
+});
+function bufToWav(buf, s, e){            // mono 16-bit PCM WAV
+  const sr=buf.sampleRate, ch=buf.getChannelData(0);
+  const i0=Math.floor(s*sr), i1=Math.floor(e*sr), n=i1-i0;
+  const ab=new ArrayBuffer(44+n*2), dv=new DataView(ab);
+  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i));};
+  wstr(0,'RIFF'); dv.setUint32(4,36+n*2,true); wstr(8,'WAVEfmt ');
+  dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true);
+  dv.setUint16(34,16,true); wstr(36,'data'); dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){ const v=Math.max(-1,Math.min(1,ch[i0+i])); dv.setInt16(44+i*2, v*0x7FFF, true); }
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+/* ---------- Save / delete ---------- */
+document.getElementById('edSave').addEventListener('click', async ()=>{
+  const label = document.getElementById('edLabel').value.trim();
+  if(!label){ alert('শব্দ/নাম লিখুন'); return; }
+  const photo = await exportCrop();
+  let audio = edAudioBlob;
+  if (edAudioBuf){ const [s,e]=trimRange(); audio = bufToWav(edAudioBuf, s, e); }
+  const t = {
+    id: edId || ('c'+Date.now()),
+    label, cat: document.getElementById('edCat').value,
+    color: document.getElementById('edColor').value,
+    photo: photo||null, audio: audio||null,
+    pinned: document.getElementById('edPin').checked,
+    created: edId ? (customTiles.find(x=>x.id===edId)?.created||Date.now()) : Date.now(),
+  };
+  await Store.putTile(t);
+  const i = customTiles.findIndex(x=>x.id===t.id);
+  i<0 ? customTiles.push(t) : customTiles[i]=t;
+  showPT('tiles'); renderTileMgr(); renderGrid();
+});
+document.getElementById('edDelete').addEventListener('click', async ()=>{
+  if(!edId || !confirm('মুছে ফেলবেন? (সতর্কতা: এতে পরের টাইলগুলোর জায়গা সরে যাবে)')) return;
+  await Store.delTile(edId);
+  customTiles = customTiles.filter(x=>x.id!==edId);
+  showPT('tiles'); renderTileMgr(); renderGrid();
+});
+
+/* ============ STATS ============ */
+let statRange='week';
+document.getElementById('rngWeek').addEventListener('click', ()=>{setRng('week');});
+document.getElementById('rngMonth').addEventListener('click', ()=>{setRng('month');});
+function setRng(r){ statRange=r;
+  document.getElementById('rngWeek').className='mini'+(r==='week'?' green':'');
+  document.getElementById('rngMonth').className='mini'+(r==='month'?' green':'');
+  renderStats(r);
+}
+async function renderStats(range){
+  const logs = await Store.allLogs();
+  const now = Date.now(), span = (range==='week'?7:30)*864e5;
+  const inR = logs.filter(l=>now-l.ts<=span);
+  const taps = inR.filter(l=>l.kind==='tap');
+  document.getElementById('stTaps').textContent = taps.length;
+  document.getElementById('stWords').textContent = new Set(taps.map(l=>l.label)).size;
+  document.getElementById('stSent').textContent = inR.filter(l=>l.kind==='sentence').length;
+  // top words
+  const cnt={}; taps.forEach(l=>cnt[l.label]=(cnt[l.label]||0)+1);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const mx=top.length?top[0][1]:1;
+  document.getElementById('topWords').innerHTML = top.map(([w,c])=>
+    `<div class="barRow"><div class="lbl">${w}</div><div class="bar" style="width:${Math.max(4,c/mx*180)}px"></div><div class="cnt">${c}</div></div>`
+  ).join('') || '<div class="hint">এখনো কোনো ডেটা নেই।</div>';
+  // last 14 days
+  const days=[]; for(let i=13;i>=0;i--){ const d=new Date(now-i*864e5); d.setHours(0,0,0,0); days.push(d); }
+  const perDay = days.map(d=>taps.filter(l=>l.ts>=+d && l.ts<+d+864e5).length);
+  const dmx=Math.max(1,...perDay);
+  document.getElementById('dayChart').innerHTML = days.map((d,i)=>
+    `<div class="dayCol"><div class="vb" style="height:${Math.max(3,perDay[i]/dmx*85)}px"></div><div class="dl">${d.getDate()}</div></div>`
+  ).join('');
+  // by time of day
+  const buckets=[['সকাল (৫–১২)',5,12],['দুপুর (১২–১৭)',12,17],['সন্ধ্যা (১৭–২১)',17,21],['রাত (২১–৫)',21,29]];
+  const bc=buckets.map(([n,a,b])=>taps.filter(l=>{let h=new Date(l.ts).getHours(); if(b>24&&h<5)h+=24; return h>=a&&h<b;}).length);
+  const bmx=Math.max(1,...bc);
+  document.getElementById('hourChart').innerHTML = buckets.map((b,i)=>
+    `<div class="barRow"><div class="lbl">${b[0]}</div><div class="bar" style="width:${Math.max(4,bc[i]/bmx*180)}px; background:var(--noun); border:1px solid #D9A06B;"></div><div class="cnt">${bc[i]}</div></div>`
+  ).join('');
+}
+
+/* ---------- CSV / backup / restore ---------- */
+function dl(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+document.getElementById('csvBtn').addEventListener('click', async ()=>{
+  const logs = await Store.allLogs();
+  const csv = 'timestamp,datetime,kind,label\n' + logs.map(l=>
+    `${l.ts},"${new Date(l.ts).toLocaleString('en-GB')}",${l.kind},"${l.label.replace(/"/g,'""')}"`).join('\n');
+  dl(`kotha-bondhu-log-${new Date().toISOString().slice(0,10)}.csv`, new Blob([csv],{type:'text/csv'}));
+});
+const b64 = blob => new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(blob); });
+async function deB64(d){ return d ? await (await fetch(d)).blob() : null; }
+document.getElementById('backupBtn').addEventListener('click', async ()=>{
+  const tiles = await Promise.all(customTiles.map(async t=>({
+    ...t, photo: t.photo?await b64(t.photo):null, audio: t.audio?await b64(t.audio):null })));
+  const payload = { v:2, tiles, logs: await Store.allLogs(),
+    settings:{theme:document.body.dataset.theme, rate} };
+  dl(`kotha-bondhu-backup-${new Date().toISOString().slice(0,10)}.json`,
+     new Blob([JSON.stringify(payload)],{type:'application/json'}));
+});
+document.getElementById('restoreBtn').addEventListener('click', ()=>document.getElementById('restoreInput').click());
+document.getElementById('restoreInput').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const p = JSON.parse(await f.text());
+    for (const t of p.tiles||[]){
+      const nt = {...t, photo: await deB64(t.photo), audio: await deB64(t.audio)};
+      await Store.putTile(nt);
+      const i=customTiles.findIndex(x=>x.id===nt.id); i<0?customTiles.push(nt):customTiles[i]=nt;
+    }
+    for (const l of p.logs||[]) await Store.addLog(l);
+    renderGrid(); renderTileMgr(); alert('ব্যাকআপ ফেরত আনা হয়েছে ✓');
+  }catch(err){ alert('ফাইলটি পড়া যায়নি।'); }
+});
+
+/* ============ SETTINGS ============ */
+document.getElementById('setTheme').addEventListener('change', e=>{
+  document.body.dataset.theme = e.target.value; Store.setSet('theme', e.target.value);
+});
+document.getElementById('setVoice').addEventListener('change', e=>{ chosenVoice = voices[+e.target.value]||null; });
+document.getElementById('setRate').addEventListener('input', e=>{
+  rate=+e.target.value; document.getElementById('setRateV').textContent=rate.toFixed(2);
+  Store.setSet('rate', rate);
+});
+document.getElementById('setTest').addEventListener('click', ()=>speakTTS('আমি পানি চাই'));
+
+/* ============ INIT ============ */
+(async ()=>{
+  await Store.ready;
+  customTiles = await Store.allTiles();
+  const th = await Store.getSet('theme','roddur'); document.body.dataset.theme=th;
+  document.getElementById('setTheme').value=th;
+  rate = await Store.getSet('rate',0.85);
+  document.getElementById('setRate').value=rate;
+  document.getElementById('setRateV').textContent=(+rate).toFixed(2);
+  renderTabs(); renderGrid(); renderStrip();
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

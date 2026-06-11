@@ -1,0 +1,11 @@
+{
+  "name": "কথা বন্ধু — Kotha Bondhu",
+  "short_name": "কথা বন্ধু",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFF8E7",
+  "theme_color": "#FFF8E7",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
